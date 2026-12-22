@@ -21,8 +21,9 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 
-/** Pages, de gauche à droite : Accueil, Agenda (widget). */
-private const val HOME_PAGE = 0
+/** Pages, de gauche à droite : Notes, Accueil, Agenda (widget). */
+private const val NOTES_PAGE = 0
+private const val HOME_PAGE = 1
 
 @Composable
 fun NoirApp(
@@ -32,11 +33,12 @@ fun NoirApp(
     configureWidget: (Int, (Boolean) -> Unit) -> Unit,
 ) {
     val context = LocalContext.current
-    val pagerState = rememberPagerState(initialPage = HOME_PAGE, pageCount = { 2 })
+    val pagerState = rememberPagerState(initialPage = HOME_PAGE, pageCount = { 3 })
     val scope = rememberCoroutineScope()
 
     var query by rememberSaveable { mutableStateOf("") }
     var apps by remember { mutableStateOf<List<AppEntry>>(emptyList()) }
+    var notesEditing by remember { mutableStateOf(false) }
 
     // Retour à l'accueil (touche Accueil) : recherche vidée, page d'accueil.
     LaunchedEffect(resetTick) {
@@ -50,7 +52,7 @@ fun NoirApp(
     }
 
     // Actif seulement si utile, pour ne pas gêner la fermeture du clavier par « retour ».
-    BackHandler(enabled = pagerState.currentPage != HOME_PAGE || query.isNotEmpty()) {
+    BackHandler(enabled = !notesEditing && (pagerState.currentPage != HOME_PAGE || query.isNotEmpty())) {
         if (pagerState.currentPage != HOME_PAGE) {
             scope.launch { pagerState.animateScrollToPage(HOME_PAGE) }
         } else {
@@ -61,6 +63,7 @@ fun NoirApp(
     HorizontalPager(
         state = pagerState,
         beyondViewportPageCount = 1,
+        userScrollEnabled = !notesEditing,
         modifier = Modifier
             .fillMaxSize()
             .background(NoirColors.Black),
@@ -87,6 +90,10 @@ fun NoirApp(
                     active = pagerState.currentPage == HOME_PAGE,
                     resetTick = resetTick,
                     resumeTick = resumeTick,
+                )
+                NOTES_PAGE -> NotesPage(
+                    active = pagerState.currentPage == NOTES_PAGE,
+                    onEditingChange = { notesEditing = it },
                 )
                 else -> WidgetPage(controller = widgets, configure = configureWidget)
             }

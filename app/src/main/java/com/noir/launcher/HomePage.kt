@@ -1,7 +1,10 @@
 package com.noir.launcher
 
+import android.Manifest
+import android.content.Context
 import android.text.format.DateFormat
-import androidx.annotation.DrawableRes
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.ExperimentalFoundationApi
@@ -26,7 +29,6 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.itemsIndexed
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.BasicText
 import androidx.compose.foundation.text.BasicTextField
 import androidx.compose.foundation.text.KeyboardActions
@@ -41,14 +43,9 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.ExperimentalComposeUiApi
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clip
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
-import androidx.compose.ui.graphics.ColorFilter
-import androidx.compose.ui.graphics.ColorMatrix
-import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.graphics.SolidColor
-import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.platform.LocalSoftwareKeyboardController
@@ -62,20 +59,19 @@ import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.text.withStyle
 import androidx.compose.ui.unit.dp
-import androidx.core.graphics.drawable.toBitmap
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.withContext
 import java.time.ZonedDateTime
 import java.time.format.DateTimeFormatter
 import java.util.Locale
-
-private const val PKG_CLAUDE = "com.anthropic.claude"
-private const val PKG_GOOGLE = "com.google.android.googlequicksearchbox"
+import kotlin.math.roundToInt
 
 /**
- * Accueil : fond noir, clavier fermé (il s'ouvre en touchant la barre de recherche).
- * Recherche vide : heure, météo 24 h, raccourcis et appareil photo dans le coin.
- * Dès qu'on tape : résultats (texte seul) et, à droite du champ, deux icônes grises
- * (Claude, Google).
+ * Accueil : fond « Terre » à grain, clavier fermé (il s'ouvre en touchant la barre de recherche).
+ * Recherche vide : date et température, heure, prochain rendez-vous, météo 24 h,
+ * raccourcis et appareil photo dans le coin.
+ * Dès qu'on tape : résultats (texte seul).
  */
 @OptIn(ExperimentalFoundationApi::class, ExperimentalComposeUiApi::class, ExperimentalLayoutApi::class)
 @Composable
@@ -98,6 +94,22 @@ fun HomePage(
     LaunchedEffect(resumeTick) { loadWeather(context)?.let { forecast = it } }
     val next24 = remember(forecast, resumeTick) { forecast?.let { next24Hours(it) }.orEmpty() }
 
+    // Prochain rendez-vous : demande l'accès au calendrier une seule fois, puis relit à chaque retour.
+    var nextEvent by remember { mutableStateOf<NextEvent?>(null) }
+    val askCalendar = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { granted ->
+        if (granted) nextEvent = loadNextEvent(context)
+    }
+    LaunchedEffect(resumeTick) {
+        if (!hasCalendarPermission(context)) {
+            val prefs = context.getSharedPreferences("noir", Context.MODE_PRIVATE)
+            if (!prefs.getBoolean("asked_calendar", false)) {
+                prefs.edit().putBoolean("asked_calendar", true).apply()
+                askCalendar.launch(Manifest.permission.READ_CALENDAR)
+            }
+        }
+        nextEvent = withContext(Dispatchers.IO) { loadNextEvent(context) }
+    }
+
     // Compteur d'arrivées sur l'accueil : relance les animations d'entrée.
     var plays by remember { mutableIntStateOf(0) }
     LaunchedEffect(active, resetTick) {
@@ -113,10 +125,11 @@ fun HomePage(
         }
     }
 
+    Box(Modifier.fillMaxSize()) {
+    Backdrop()
     Column(
         Modifier
             .fillMaxSize()
-            .background(NoirColors.Black)
             .statusBarsPadding()
             .navigationBarsPadding()
             .imePadding(),
@@ -160,19 +173,18 @@ fun HomePage(
                 imeVisible -> ClockBlock(
                     resumeTick = resumeTick,
                     playKey = plays,
+                    temp = null,
                     modifier = Modifier
                         .align(Alignment.TopStart)
                         .padding(start = 28.dp, end = 28.dp, top = 36.dp),
                 )
-                else -> HomeContent(next24 = next24, resumeTick = resumeTick, playKey = plays)
+                else -> HomeContent(next24 = next24, nextEvent = nextEvent, resumeTick = resumeTick, playKey = plays)
             }
         }
 
         SearchField(
             query = query,
             onQueryChange = onQueryChange,
-            onClaude = { askClaude(context, query) },
-            onGoogle = { searchGoogle(context, query) },
             onGo = {
                 val q = query.trim()
                 val ask = q.startsWith("?") || q.endsWith("?")
@@ -185,21 +197,52 @@ fun HomePage(
             focusRequester = focusRequester,
         )
     }
+    }
 }
 
 @Composable
-private fun HomeContent(next24: List<HourPoint>, resumeTick: Int, playKey: Int) {
+private fun HomeContent(next24: List<HourPoint>, nextEvent: NextEvent?, resumeTick: Int, playKey: Int) {
     val context = LocalContext.current
     Box(Modifier.fillMaxSize()) {
-        // Bloc heure + météo descendu : centré dans l'espace libre, un peu au-dessus du centre.
+        // Date + température, heure, prochain rendez-vous, puis la météo sous un filet.
         Column(Modifier.fillMaxSize()) {
             ClockBlock(
                 resumeTick = resumeTick,
                 playKey = playKey,
-                modifier = Modifier.padding(start = 28.dp, end = 28.dp, top = 100.dp),
+                temp = next24.firstOrNull()?.temp?.roundToInt(),
+                modifier = Modifier.padding(start = 28.dp, end = 28.dp, top = 40.dp),
             )
+            if (nextEvent != null) {
+                Spacer(Modifier.height(20.dp))
+                Row(
+                    Modifier
+                        .padding(horizontal = 28.dp)
+                        .riseIn(delayMillis = 160, key = playKey),
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    BasicText(
+                        text = stringResource(if (nextEvent.ongoing) R.string.ev_now else R.string.ev_next),
+                        style = NoirType.Date,
+                    )
+                    Spacer(Modifier.size(12.dp))
+                    BasicText(
+                        text = if (nextEvent.ongoing) nextEvent.title else nextEvent.timeText + " · " + nextEvent.title,
+                        style = NoirType.NextEvent,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis,
+                    )
+                }
+            }
             if (next24.isNotEmpty()) {
-                Spacer(Modifier.height(48.dp))
+                Spacer(Modifier.height(26.dp))
+                Box(
+                    Modifier
+                        .padding(horizontal = 28.dp)
+                        .fillMaxWidth()
+                        .height(1.dp)
+                        .background(NoirColors.Hairline),
+                )
+                Spacer(Modifier.height(22.dp))
                 WeatherBlock(next24, playKey)
             }
         }
@@ -233,7 +276,7 @@ private fun HomeContent(next24: List<HourPoint>, resumeTick: Int, playKey: Int) 
 }
 
 @Composable
-private fun ClockBlock(resumeTick: Int, playKey: Int, modifier: Modifier) {
+private fun ClockBlock(resumeTick: Int, playKey: Int, temp: Int?, modifier: Modifier) {
     val context = LocalContext.current
     val is24 = remember(resumeTick) { DateFormat.is24HourFormat(context) }
     var now by remember { mutableStateOf(ZonedDateTime.now()) }
@@ -263,6 +306,16 @@ private fun ClockBlock(resumeTick: Int, playKey: Int, modifier: Modifier) {
 
     // Toucher l'heure ouvre l'appli Horloge.
     Column(modifier.tappable { openClock(context) }) {
+        Row(
+            Modifier
+                .fillMaxWidth()
+                .riseIn(key = playKey),
+            horizontalArrangement = Arrangement.SpaceBetween,
+            verticalAlignment = Alignment.Bottom,
+        ) {
+            BasicText(text = dateText, style = NoirType.Date)
+            if (temp != null) BasicText(text = "$temp°", style = NoirType.Temp)
+        }
         BasicText(
             text = buildAnnotatedString {
                 append(now.format(hourFormat))
@@ -270,11 +323,6 @@ private fun ClockBlock(resumeTick: Int, playKey: Int, modifier: Modifier) {
                 append(now.format(minuteFormat))
             },
             style = NoirType.Clock,
-            modifier = Modifier.riseIn(key = playKey),
-        )
-        BasicText(
-            text = dateText,
-            style = NoirType.Date,
             modifier = Modifier.riseIn(delayMillis = 80, key = playKey),
         )
     }
@@ -284,8 +332,6 @@ private fun ClockBlock(resumeTick: Int, playKey: Int, modifier: Modifier) {
 private fun SearchField(
     query: String,
     onQueryChange: (String) -> Unit,
-    onClaude: () -> Unit,
-    onGoogle: () -> Unit,
     onGo: () -> Unit,
     focusRequester: FocusRequester,
 ) {
@@ -324,68 +370,6 @@ private fun SearchField(
                         innerTextField()
                     }
                 },
-            )
-            // Deux icônes grises à droite quand on tape : Claude, Google.
-            if (query.isNotBlank()) {
-                SearchIcon(
-                    packageName = PKG_CLAUDE,
-                    fallback = R.drawable.ic_spark,
-                    label = stringResource(R.string.ask_claude),
-                    delayMillis = 0,
-                    onClick = onClaude,
-                )
-                SearchIcon(
-                    packageName = PKG_GOOGLE,
-                    fallback = R.drawable.ic_search,
-                    label = stringResource(R.string.search_google),
-                    delayMillis = 70,
-                    onClick = onGoogle,
-                )
-                Spacer(Modifier.size(12.dp))
-            }
-        }
-    }
-}
-
-/**
- * Icône réelle de l'appli passée en niveaux de gris ; si l'appli n'est pas installée,
- * un pictogramme blanc neutre.
- */
-@Composable
-private fun SearchIcon(
-    packageName: String?,
-    @DrawableRes fallback: Int,
-    label: String,
-    delayMillis: Int,
-    onClick: () -> Unit,
-) {
-    val context = LocalContext.current
-    val bitmap: ImageBitmap? = remember(packageName) {
-        if (packageName == null) null else runCatching {
-            context.packageManager.getApplicationIcon(packageName).toBitmap(96, 96).asImageBitmap()
-        }.getOrNull()
-    }
-    Box(
-        Modifier
-            .size(48.dp)
-            .spinIn(delayMillis)
-            .springTappable(onClick),
-        contentAlignment = Alignment.Center,
-    ) {
-        if (bitmap != null) {
-            Image(
-                bitmap = bitmap,
-                contentDescription = label,
-                modifier = Modifier
-                    .size(28.dp)
-                    .clip(RoundedCornerShape(8.dp)),
-                colorFilter = ColorFilter.colorMatrix(ColorMatrix().apply { setToSaturation(0f) }),
-            )
-        } else {
-            Image(
-                painter = painterResource(fallback),
-                contentDescription = label,
-                modifier = Modifier.size(26.dp),
             )
         }
     }

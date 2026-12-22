@@ -1,6 +1,6 @@
 # Noir
 
-Lanceur Android minimaliste : fond noir pur, recherche d'applis (texte seul), heure quand la recherche est vide, le widget Google Agenda en plein écran à droite.
+Lanceur Android minimaliste : fond brun très sombre à grain, recherche d'applis (texte seul), heure quand la recherche est vide, une page de notes à gauche et le widget Google Agenda en plein écran à droite.
 
 ## Installer
 
@@ -12,10 +12,11 @@ L'APK est signé avec une clé fixe (`app/noir.keystore`) et son numéro de vers
 
 - Accueil : clavier fermé (toucher la barre de recherche pour l'ouvrir) ; recherche vide = heure + date.
 - Résultats : le meilleur est le plus proche du champ. Toucher = lancer, appui long = infos de l'appli (désinstaller), touche « Go » du clavier = lancer le premier résultat.
-- Accueil, recherche vide : heure, météo des 24 prochaines heures (Allauch, via Open-Meteo : une phrase donne la plage de pluie, par exemple « Pluie de 17 h à 22 h », avec le pic et les millimètres attendus ; en dessous, la courbe de température en dégradé chaud/froid, les heures (en blanc quand la pluie est probable, seuil `WET_PROB` = 40 %, Weather.kt) et, sous chaque heure où la pluie compte (30 % et plus), son pourcentage en bleu; défile à l'horizontale ; le tracé se rejoue à chaque arrivée sur l'accueil), raccourcis WhatsApp / Messages / Téléphone / Maps / Chrome / Spotify en pictos blancs alignés sur une ligne (sans texte), l'appareil photo à l'extrémité droite. Le clavier ouvert ne garde que l'heure. Toucher l'heure ouvre l'appli Horloge de Google.
-- Recherche : dès qu'on tape, deux icônes grises apparaissent à droite du champ : Claude (claude.ai, question pré-remplie) et Google. Ce sont les icônes réelles des applis installées, passées en niveaux de gris (pictogramme blanc neutre si l'appli est absente). Touche « Go » : Claude si la saisie commence ou finit par « ? », Google s'il n'y a aucun résultat d'appli, sinon le premier résultat.
+- Accueil, recherche vide : date et température en haut, heure, prochain rendez-vous (lu dans le calendrier du téléphone ; l'autorisation est demandée une seule fois, sans autorisation la ligne n'apparaît pas), météo des 24 prochaines heures (Allauch, via Open-Meteo : une phrase donne la plage de pluie, par exemple « Pluie de 17 h à 22 h », avec le pic et les millimètres attendus ; en dessous, la courbe de température en dégradé chaud/froid, les heures (en blanc quand la pluie est probable, seuil `WET_PROB` = 40 %, Weather.kt) et, sous chaque heure où la pluie compte (30 % et plus), son pourcentage en bleu; défile à l'horizontale ; le tracé se rejoue à chaque arrivée sur l'accueil), raccourcis WhatsApp / Messages / Téléphone / Maps / Chrome / Spotify en pictos blancs alignés sur une ligne (sans texte), l'appareil photo à l'extrémité droite. Le clavier ouvert ne garde que l'heure. Toucher l'heure ouvre l'appli Horloge de Google.
+- Recherche : aucun bouton. Touche « Go » : Claude si la saisie commence ou finit par « ? », Google s'il n'y a aucun résultat d'appli, sinon le premier résultat.
 - Touche Accueil : retour à l'accueil, recherche vidée, clavier refermé.
 - Animations : ressort à l'appui sur les icônes, entrée décalée des raccourcis et des résultats, tracé de la courbe météo, pages voisines qui reculent pendant le glissement. Les pulsations (deux-points, anneau « maintenant ») s'arrêtent après quelques secondes pour ménager la batterie.
+- Page de gauche (glisser vers la droite) : notes. Liste (titre = première ligne, aperçu, date), recherche en bas, « + » pour écrire ; enregistrement automatique, « Supprimer » dans la note, une note vide est abandonnée. Stockage : SharedPreferences « noir », clé `notes_json`.
 - Page de droite (glisser vers la gauche) : le widget Google Agenda « jour » est choisi automatiquement (accepter la demande d'Android au premier passage) et occupe tout l'écran. À défaut de widget « jour », la liste « agenda » est prise. « Changer de widget » en bas à gauche ouvre la liste pour en choisir un autre.
 
 ## Réglages (dans le code)
@@ -24,7 +25,8 @@ L'APK est signé avec une clé fixe (`app/noir.keystore`) et son numéro de vers
 - Police et tailles : `Theme.kt`. Police par défaut = sans-serif du système.
 - Lieu de la météo : `WEATHER_LAT` / `WEATHER_LON` (Weather.kt).
 - Raccourcis : `Shortcuts.kt`.
-- Position de l'heure : `top = 100.dp` dans `HomeContent` (HomePage.kt).
+- Fond et grain : `Backdrop.kt` (couleurs `RUST` / `OCHRE` / `OLIVE`, force du grain `GRAIN_ALPHA`).
+- Position de l'heure : `top = 40.dp` dans `HomeContent` (HomePage.kt).
 
 Pictos : Material Symbols (Google), licence Apache 2.0.
 

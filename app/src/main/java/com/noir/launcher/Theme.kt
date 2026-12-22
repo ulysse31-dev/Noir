@@ -16,7 +16,7 @@ import androidx.compose.ui.unit.sp
 object NoirColors {
     val Black = Color(0xFF000000)
     val White = Color(0xFFFFFFFF)
-    val Muted = Color(0xFF8C8C8C)
+    val Muted = Color(0xFFA3A3A3)
     val Dim = Color(0xFF555555)
     val Hairline = Color(0x26FFFFFF)
 }
@@ -32,7 +32,7 @@ object NoirType {
     val Clock = TextStyle(
         fontFamily = NoirFont,
         fontWeight = FontWeight.Thin,
-        fontSize = 92.sp,
+        fontSize = 100.sp,
         letterSpacing = (-3).sp,
         color = NoirColors.White,
     )
@@ -149,6 +149,25 @@ object NoirType {
         fontWeight = FontWeight.Normal,
         fontSize = 15.sp,
         color = NoirColors.Muted,
+    )
+    val Temp = TextStyle(
+        fontFamily = NoirFont,
+        fontWeight = FontWeight.Light,
+        fontSize = 20.sp,
+        color = NoirColors.White,
+    )
+    val NextEvent = TextStyle(
+        fontFamily = NoirFont,
+        fontWeight = FontWeight.Light,
+        fontSize = 17.sp,
+        color = NoirColors.White,
+    )
+    val NoteBody = TextStyle(
+        fontFamily = NoirFont,
+        fontWeight = FontWeight.Light,
+        fontSize = 18.sp,
+        lineHeight = 27.sp,
+        color = NoirColors.White,
     )
     val Action = TextStyle(
         fontFamily = NoirFont,

@@ -3,6 +3,7 @@
 
     <!-- Météo (Open-Meteo), lecture (flux RSS, Wikipédia) -->
     <uses-permission android:name="android.permission.INTERNET" />
+    <uses-permission android:name="android.permission.READ_CALENDAR" />
 
     <!-- Nécessaire (Android 11+) pour lister les applis lançables et les widgets installés -->
     <queries>

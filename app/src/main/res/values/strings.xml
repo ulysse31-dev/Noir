@@ -12,7 +12,15 @@
     <string name="sc_chrome">Chrome</string>
     <string name="sc_spotify">Spotify</string>
     <string name="sc_camera">Photo</string>
-    <string name="ask_claude">Demander à Claude</string>
-    <string name="search_google">Chercher sur Google</string>
+    <string name="ev_next">Prochain</string>
+    <string name="ev_now">En cours</string>
+    <string name="notes_title">Notes</string>
+    <string name="notes_hint">Chercher dans les notes</string>
+    <string name="notes_new">Nouvelle note</string>
+    <string name="notes_delete">Supprimer</string>
+    <string name="notes_empty">Aucune note</string>
+    <string name="notes_untitled">Sans titre</string>
+    <string name="notes_one">1 note</string>
+    <string name="notes_many">%1$d notes</string>
     <string name="weather_now">Maint.</string>
 </resources>
