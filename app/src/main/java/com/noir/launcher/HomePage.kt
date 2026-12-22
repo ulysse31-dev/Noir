@@ -82,6 +82,7 @@ fun HomePage(
     active: Boolean,
     resetTick: Int,
     resumeTick: Int,
+    pageOffset: () -> Float = { 0f },
 ) {
     val context = LocalContext.current
     val results = remember(apps, query) { searchApps(apps, query) }
@@ -177,7 +178,14 @@ fun HomePage(
                         .align(Alignment.TopStart)
                         .padding(start = 28.dp, end = 28.dp, top = 36.dp),
                 )
-                else -> HomeContent(next24 = next24, nextEvent = nextEvent, resumeTick = resumeTick, playKey = plays)
+                else -> HomeContent(
+                    next24 = next24,
+                    nextEvent = nextEvent,
+                    resumeTick = resumeTick,
+                    playKey = plays,
+                    active = active,
+                    pageOffset = pageOffset,
+                )
             }
         }
 
@@ -200,19 +208,30 @@ fun HomePage(
 }
 
 @Composable
-private fun HomeContent(next24: List<HourPoint>, nextEvent: NextEvent?, resumeTick: Int, playKey: Int) {
+private fun HomeContent(
+    next24: List<HourPoint>,
+    nextEvent: NextEvent?,
+    resumeTick: Int,
+    playKey: Int,
+    active: Boolean,
+    pageOffset: () -> Float,
+) {
     val context = LocalContext.current
     Box(Modifier.fillMaxSize()) {
         // Date + température, heure, prochain rendez-vous, puis la météo sous un filet.
         Column(Modifier.fillMaxSize()) {
-            ClockBlock(
+            PosterClock(
                 resumeTick = resumeTick,
                 playKey = playKey,
                 temp = next24.firstOrNull()?.temp?.roundToInt(),
-                modifier = Modifier.padding(start = 28.dp, end = 28.dp, top = 40.dp),
+                active = active,
+                pageOffset = pageOffset,
+                modifier = Modifier
+                    .weight(1f)
+                    .padding(start = 28.dp, end = 28.dp, top = 40.dp),
             )
             if (nextEvent != null) {
-                Spacer(Modifier.height(20.dp))
+                Spacer(Modifier.height(14.dp))
                 Row(
                     Modifier
                         .padding(horizontal = 28.dp)
@@ -233,7 +252,7 @@ private fun HomeContent(next24: List<HourPoint>, nextEvent: NextEvent?, resumeTi
                 }
             }
             if (next24.isNotEmpty()) {
-                Spacer(Modifier.height(26.dp))
+                Spacer(Modifier.height(16.dp))
                 Box(
                     Modifier
                         .padding(horizontal = 28.dp)
@@ -241,9 +260,11 @@ private fun HomeContent(next24: List<HourPoint>, nextEvent: NextEvent?, resumeTi
                         .height(1.dp)
                         .background(NoirColors.Hairline),
                 )
-                Spacer(Modifier.height(22.dp))
+                Spacer(Modifier.height(14.dp))
                 WeatherBlock(next24, playKey)
             }
+            // Place pour la rangée de raccourcis posée en bas.
+            Spacer(Modifier.height(72.dp))
         }
 
         // Pictos seuls, alignés sur une ligne ; l'appareil photo est le dernier, dans le coin à droite.

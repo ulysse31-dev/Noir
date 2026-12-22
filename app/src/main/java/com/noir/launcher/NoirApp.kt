@@ -90,6 +90,7 @@ fun NoirApp(
                     active = pagerState.currentPage == HOME_PAGE,
                     resetTick = resetTick,
                     resumeTick = resumeTick,
+                    pageOffset = { pagerState.currentPage - HOME_PAGE + pagerState.currentPageOffsetFraction },
                 )
                 NOTES_PAGE -> NotesPage(
                     active = pagerState.currentPage == NOTES_PAGE,

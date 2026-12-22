@@ -2,6 +2,8 @@
 
 Lanceur Android minimaliste : fond noir pur, recherche d'applis (texte seul), heure quand la recherche est vide, une page de notes à gauche et le widget Google Agenda en plein écran à droite.
 
+L'accueil est une « affiche » : heure en très gros chiffres gras sur des formes géométriques en dégradé de grain (façon pellicule), avec un effet de parallaxe à l'inclinaison du téléphone et au glissement entre les pages.
+
 ## Installer
 
 L'APK est compilé par GitHub : télécharger `Noir.apk` dans les Releases du dépôt, l'installer, puis choisir **Noir** comme application d'accueil (« Toujours »).
