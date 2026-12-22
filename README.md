@@ -1,6 +1,6 @@
 # Noir
 
-Lanceur Android minimaliste : fond brun très sombre à grain, recherche d'applis (texte seul), heure quand la recherche est vide, une page de notes à gauche et le widget Google Agenda en plein écran à droite.
+Lanceur Android minimaliste : fond noir pur, recherche d'applis (texte seul), heure quand la recherche est vide, une page de notes à gauche et le widget Google Agenda en plein écran à droite.
 
 ## Installer
 
@@ -25,7 +25,6 @@ L'APK est signé avec une clé fixe (`app/noir.keystore`) et son numéro de vers
 - Police et tailles : `Theme.kt`. Police par défaut = sans-serif du système.
 - Lieu de la météo : `WEATHER_LAT` / `WEATHER_LON` (Weather.kt).
 - Raccourcis : `Shortcuts.kt`.
-- Fond et grain : `Backdrop.kt` (couleurs `RUST` / `OCHRE` / `OLIVE`, force du grain `GRAIN_ALPHA`).
 - Position de l'heure : `top = 40.dp` dans `HomeContent` (HomePage.kt).
 
 Pictos : Material Symbols (Google), licence Apache 2.0.

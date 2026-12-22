@@ -68,7 +68,7 @@ import java.util.Locale
 import kotlin.math.roundToInt
 
 /**
- * Accueil : fond « Terre » à grain, clavier fermé (il s'ouvre en touchant la barre de recherche).
+ * Accueil : fond noir pur, clavier fermé (il s'ouvre en touchant la barre de recherche).
  * Recherche vide : date et température, heure, prochain rendez-vous, météo 24 h,
  * raccourcis et appareil photo dans le coin.
  * Dès qu'on tape : résultats (texte seul).
@@ -125,8 +125,7 @@ fun HomePage(
         }
     }
 
-    Box(Modifier.fillMaxSize()) {
-    Backdrop()
+    Box(Modifier.fillMaxSize().background(NoirColors.Black)) {
     Column(
         Modifier
             .fillMaxSize()

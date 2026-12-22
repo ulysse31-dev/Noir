@@ -133,8 +133,7 @@ fun NotesPage(active: Boolean, onEditingChange: (Boolean) -> Unit) {
     val openId = editingId
     val editing = if (openId == null) null else notes.firstOrNull { it.id == openId }
 
-    Box(Modifier.fillMaxSize()) {
-        Backdrop(strength = 0.55f)
+    Box(Modifier.fillMaxSize().background(NoirColors.Black)) {
         if (editing != null) {
             NoteEditor(
                 note = editing,

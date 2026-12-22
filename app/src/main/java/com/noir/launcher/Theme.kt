@@ -16,7 +16,7 @@ import androidx.compose.ui.unit.sp
 object NoirColors {
     val Black = Color(0xFF000000)
     val White = Color(0xFFFFFFFF)
-    val Muted = Color(0xFFA3A3A3)
+    val Muted = Color(0xFF8C8C8C)
     val Dim = Color(0xFF555555)
     val Hairline = Color(0x26FFFFFF)
 }
