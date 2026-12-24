@@ -15,6 +15,7 @@ import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.TransformOrigin
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.platform.LocalContext
 import kotlinx.coroutines.Dispatchers
@@ -68,18 +69,17 @@ fun NoirApp(
             .fillMaxSize()
             .background(NoirColors.Black),
     ) { page ->
-        // Les pages voisines reculent légèrement (échelle + opacité) pendant le glissement.
+        // Changement de page : rotation 3D façon cube, charnière sur le bord voisin.
         Box(
             Modifier
                 .fillMaxSize()
                 .graphicsLayer {
-                    val distance = kotlin.math.abs(
-                        pagerState.currentPage - page + pagerState.currentPageOffsetFraction,
-                    ).coerceIn(0f, 1f)
-                    val scale = 1f - 0.08f * distance
-                    scaleX = scale
-                    scaleY = scale
-                    alpha = 1f - 0.7f * distance
+                    val v = (page - pagerState.currentPage - pagerState.currentPageOffsetFraction)
+                        .coerceIn(-1f, 1f)
+                    cameraDistance = 16f * density
+                    transformOrigin = TransformOrigin(if (v < 0f) 1f else 0f, 0.5f)
+                    rotationY = 40f * v
+                    alpha = 1f - 0.5f * kotlin.math.abs(v)
                 },
         ) {
             when (page) {

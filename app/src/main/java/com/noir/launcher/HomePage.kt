@@ -111,10 +111,9 @@ fun HomePage(
         nextEvent = withContext(Dispatchers.IO) { loadNextEvent(context) }
     }
 
-    // Compteur d'arrivées sur l'accueil : relance les animations d'entrée.
-    var plays by remember { mutableIntStateOf(0) }
+    // Animations d'entrée jouées une seule fois (au lancement), pas à chaque changement de page.
+    val plays = 0
     LaunchedEffect(active, resetTick) {
-        if (active) plays++
         // Clavier fermé par défaut : rangé à chaque retour à l'accueil et en changeant de page.
         keyboard?.hide()
         focusManager.clearFocus()
@@ -183,7 +182,6 @@ fun HomePage(
                     nextEvent = nextEvent,
                     resumeTick = resumeTick,
                     playKey = plays,
-                    active = active,
                     pageOffset = pageOffset,
                 )
             }
@@ -213,7 +211,6 @@ private fun HomeContent(
     nextEvent: NextEvent?,
     resumeTick: Int,
     playKey: Int,
-    active: Boolean,
     pageOffset: () -> Float,
 ) {
     val context = LocalContext.current
@@ -224,7 +221,6 @@ private fun HomeContent(
                 resumeTick = resumeTick,
                 playKey = playKey,
                 temp = next24.firstOrNull()?.temp?.roundToInt(),
-                active = active,
                 pageOffset = pageOffset,
                 modifier = Modifier
                     .weight(1f)

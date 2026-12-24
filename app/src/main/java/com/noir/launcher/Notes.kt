@@ -118,11 +118,9 @@ fun NotesPage(active: Boolean, onEditingChange: (Boolean) -> Unit) {
         focusManager.clearFocus()
     }
 
-    // Quitter la page ferme la note ouverte et vide la recherche ; y revenir rejoue les animations.
+    // Quitter la page ferme la note ouverte et vide la recherche (pas d'animation au retour).
     LaunchedEffect(active) {
-        if (active) {
-            plays++
-        } else {
+        if (!active) {
             closeEditor()
             search = ""
         }
