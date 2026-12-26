@@ -42,7 +42,7 @@ import java.util.Locale
 
 /**
  * Grain façon pellicule : les formes (dégradés de gris) sont dessinées une fois,
- * puis chaque pixel reçoit un bruit fin. Le blanc se dissout en points, le noir reste du noir.
+ * puis chaque pixel reçoit un bruit fin. Le clair se dissout en points colorés (dégradé crépuscule), le noir reste du noir.
  * [f] est l'échelle du dessin (1 = 393 x 392 px).
  */
 private fun buildGrain(w: Int, h: Int, f: Float): Bitmap {
@@ -98,6 +98,20 @@ private fun buildGrain(w: Int, h: Int, f: Float): Bitmap {
         ),
     )
 
+    // Teinte « crépuscule » : violet en bas à gauche, rose au milieu, orange en haut à droite.
+    val lut = IntArray(256) { i ->
+        val t = i / 255f
+        val (r, g, b) = if (t < 0.5f) {
+            val k = t / 0.5f
+            Triple(0x7A + (0xFF - 0x7A) * k, 0x5C + (0x3D - 0x5C) * k, 0xFF + (0x81 - 0xFF) * k)
+        } else {
+            val k = (t - 0.5f) / 0.5f
+            Triple(0xFF.toFloat(), 0x3D + (0x8A - 0x3D) * k, 0x81 + (0x2F - 0x81) * k)
+        }
+        (r.toInt() shl 16) or (g.toInt() shl 8) or b.toInt()
+    }
+    val len2 = (w.toFloat() * w + h.toFloat() * h)
+
     val px = IntArray(w * h)
     src.getPixels(px, 0, w, 0, 0, w, h)
     src.recycle()
@@ -125,7 +139,10 @@ private fun buildGrain(w: Int, h: Int, f: Float): Bitmap {
         val n = (n1 + n2) * 0.5f
         val d = g + 0.75f * (0.5f - n)
         val alpha = (1.15f * d - 0.05f).coerceIn(0f, 1f)
-        px[i] = ((alpha * 255f).toInt() shl 24) or 0x00FFFFFF
+        val x = (i % w).toFloat()
+        val y = (i / w).toFloat()
+        val t = ((x * w + (h - y) * h) / len2).coerceIn(0f, 1f)
+        px[i] = ((alpha * 255f).toInt() shl 24) or lut[(t * 255f).toInt()]
     }
     return Bitmap.createBitmap(px, w, h, Bitmap.Config.ARGB_8888)
 }

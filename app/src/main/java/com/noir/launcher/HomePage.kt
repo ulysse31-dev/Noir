@@ -260,7 +260,7 @@ private fun HomeContent(
                 WeatherBlock(next24, playKey)
             }
             // Place pour la rangée de raccourcis posée en bas.
-            Spacer(Modifier.height(72.dp))
+            Spacer(Modifier.height(84.dp))
         }
 
         // Pictos seuls, alignés sur une ligne ; l'appareil photo est le dernier, dans le coin à droite.
@@ -268,7 +268,7 @@ private fun HomeContent(
             modifier = Modifier
                 .align(Alignment.BottomStart)
                 .fillMaxWidth()
-                .padding(start = 12.dp, end = 12.dp, bottom = 16.dp),
+                .padding(start = 12.dp, end = 12.dp, bottom = 4.dp),
             horizontalArrangement = Arrangement.SpaceBetween,
             verticalAlignment = Alignment.CenterVertically,
         ) {
@@ -276,7 +276,7 @@ private fun HomeContent(
                 Box(
                     Modifier
                         .weight(1f)
-                        .height(48.dp)
+                        .height(72.dp)
                         .popIn(delayMillis = 500 + i * 60, key = playKey)
                         .springTappable { s.launch(context) },
                     contentAlignment = Alignment.Center,
