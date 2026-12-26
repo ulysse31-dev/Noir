@@ -39,6 +39,13 @@ val shortcuts: List<Shortcut> = listOf(
     },
     Shortcut("chrome", R.drawable.ic_web, R.string.sc_chrome) { it.startPackage("com.android.chrome") },
     Shortcut("spotify", R.drawable.ic_music, R.string.sc_spotify) { it.startPackage("com.spotify.music") },
+    Shortcut("wallet", R.drawable.ic_wallet, R.string.sc_wallet) {
+        // Google Wallet, ou Samsung Wallet si Google Wallet n'est pas installé.
+        val pm = it.packageManager
+        val pkg = listOf("com.google.android.apps.walletnfcrel", "com.samsung.android.spay")
+            .firstOrNull { p -> pm.getLaunchIntentForPackage(p) != null }
+        if (pkg != null) it.startPackage(pkg)
+    },
 )
 
 /** Affiché dans le coin en bas à droite. */

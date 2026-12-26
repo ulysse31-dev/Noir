@@ -11,6 +11,7 @@
     <string name="sc_maps">Maps</string>
     <string name="sc_chrome">Chrome</string>
     <string name="sc_spotify">Spotify</string>
+    <string name="sc_wallet">Wallet</string>
     <string name="sc_camera">Photo</string>
     <string name="ev_next">Prochain</string>
     <string name="ev_now">En cours</string>

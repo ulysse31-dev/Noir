@@ -268,14 +268,15 @@ private fun HomeContent(
             modifier = Modifier
                 .align(Alignment.BottomStart)
                 .fillMaxWidth()
-                .padding(start = 17.dp, end = 17.dp, bottom = 16.dp),
+                .padding(start = 12.dp, end = 12.dp, bottom = 16.dp),
             horizontalArrangement = Arrangement.SpaceBetween,
             verticalAlignment = Alignment.CenterVertically,
         ) {
             (shortcuts + cameraShortcut).forEachIndexed { i, s ->
                 Box(
                     Modifier
-                        .size(48.dp)
+                        .weight(1f)
+                        .height(48.dp)
                         .popIn(delayMillis = 500 + i * 60, key = playKey)
                         .springTappable { s.launch(context) },
                     contentAlignment = Alignment.Center,
