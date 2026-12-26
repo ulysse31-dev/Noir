@@ -52,7 +52,7 @@ private val COL_WIDTH = 52.dp
 private val CHART_HEIGHT = 128.dp
 
 // Repères verticaux (dp) : courbe, heures, pourcentages de pluie.
-private const val CURVE_TOP = 14f
+private const val CURVE_TOP = 32f
 private const val CURVE_BOTTOM = 70f
 private const val HOUR_TOP = 92f
 private const val PCT_TOP = 110f
@@ -215,9 +215,20 @@ private fun WeatherChart(points: List<HourPoint>, playKey: Int) {
             i0 = i1 + 1
         }
 
-        // Heures (en blanc quand la pluie est probable) et pourcentages de pluie
+        // Points et températures toutes les 3 h, heures (en blanc quand la pluie est probable)
         points.forEachIndexed { i, pt ->
             val x = cx(i)
+            val reveal = (p * points.size - i).coerceIn(0f, 1f)
+
+            if (i % 3 == 0) {
+                val y = cy(pt.temp)
+                drawCircle(
+                    color = Color.White.copy(alpha = reveal),
+                    radius = 3.5.dp.toPx() * (0.4f + 0.6f * reveal),
+                    center = Offset(x, y),
+                )
+                label("${pt.temp.roundToInt()}°", tempStyle, x, y - 26.dp.toPx(), alpha = reveal)
+            }
 
             val hourTop = HOUR_TOP.dp.toPx()
             // Pourcentage de pluie sous l'heure, seulement quand ça compte ; apparaît après la courbe.
