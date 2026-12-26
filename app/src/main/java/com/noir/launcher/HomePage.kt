@@ -43,6 +43,8 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.ExperimentalComposeUiApi
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.drawBehind
+import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.graphics.SolidColor
@@ -224,7 +226,7 @@ private fun HomeContent(
                 pageOffset = pageOffset,
                 modifier = Modifier
                     .weight(1f)
-                    .padding(start = 28.dp, end = 28.dp, top = 40.dp),
+                    .padding(start = 28.dp, end = 28.dp, top = 32.dp),
             )
             if (nextEvent != null) {
                 Spacer(Modifier.height(14.dp))
@@ -247,45 +249,69 @@ private fun HomeContent(
                     )
                 }
             }
+            Spacer(Modifier.height(28.dp))
             if (next24.isNotEmpty()) {
-                Spacer(Modifier.height(16.dp))
-                Box(
-                    Modifier
-                        .padding(horizontal = 28.dp)
-                        .fillMaxWidth()
-                        .height(1.dp)
-                        .background(NoirColors.Hairline),
-                )
-                Spacer(Modifier.height(14.dp))
                 WeatherBlock(next24, playKey)
+                Spacer(Modifier.height(34.dp))
             }
-            // Place pour la rangée de raccourcis posée en bas.
-            Spacer(Modifier.height(84.dp))
+            ShortcutGrid(playKey)
+            Spacer(Modifier.height(14.dp))
         }
+    }
+}
 
-        // Pictos seuls, alignés sur une ligne ; l'appareil photo est le dernier, dans le coin à droite.
-        Row(
-            modifier = Modifier
-                .align(Alignment.BottomStart)
-                .fillMaxWidth()
-                .padding(start = 12.dp, end = 12.dp, bottom = 4.dp),
-            horizontalArrangement = Arrangement.SpaceBetween,
-            verticalAlignment = Alignment.CenterVertically,
-        ) {
-            (shortcuts + cameraShortcut).forEachIndexed { i, s ->
-                Box(
-                    Modifier
-                        .weight(1f)
-                        .height(72.dp)
-                        .popIn(delayMillis = 500 + i * 60, key = playKey)
-                        .springTappable { s.launch(context) },
-                    contentAlignment = Alignment.Center,
-                ) {
-                    Image(
-                        painter = painterResource(s.icon),
-                        contentDescription = stringResource(s.label),
-                        modifier = Modifier.size(26.dp),
-                    )
+/**
+ * Raccourcis : deux lignes de quatre grandes cases séparées par des filets fins, avec un petit
+ * numéro dans chaque coin. Toute la case est la zone tactile.
+ */
+@Composable
+private fun ShortcutGrid(playKey: Int) {
+    val context = LocalContext.current
+    val items = remember { shortcuts + cameraShortcut }
+    val rows = items.chunked(4)
+    Column(
+        Modifier
+            .padding(horizontal = 28.dp)
+            .fillMaxWidth()
+            .drawBehind {
+                val sw = 1.dp.toPx()
+                val c = NoirColors.Hairline
+                val rowH = size.height / rows.size
+                for (r in 0..rows.size) {
+                    val y = (r * rowH).coerceIn(sw / 2f, size.height - sw / 2f)
+                    drawLine(c, Offset(0f, y), Offset(size.width, y), sw)
+                }
+                for (k in 1..3) {
+                    val x = size.width * k / 4f
+                    drawLine(c, Offset(x, 0f), Offset(x, size.height), sw)
+                }
+            },
+    ) {
+        rows.forEachIndexed { r, row ->
+            Row(Modifier.fillMaxWidth()) {
+                row.forEachIndexed { c, s ->
+                    val index = r * 4 + c
+                    Box(
+                        Modifier
+                            .weight(1f)
+                            .height(76.dp)
+                            .popIn(delayMillis = 400 + index * 50, key = playKey)
+                            .springTappable { s.launch(context) },
+                        contentAlignment = Alignment.Center,
+                    ) {
+                        BasicText(
+                            text = "0${index + 1}",
+                            style = NoirType.Number,
+                            modifier = Modifier
+                                .align(Alignment.TopStart)
+                                .padding(start = 8.dp, top = 8.dp),
+                        )
+                        Image(
+                            painter = painterResource(s.icon),
+                            contentDescription = stringResource(s.label),
+                            modifier = Modifier.size(36.dp),
+                        )
+                    }
                 }
             }
         }

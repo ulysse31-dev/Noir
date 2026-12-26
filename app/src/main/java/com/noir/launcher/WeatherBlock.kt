@@ -45,16 +45,17 @@ import kotlin.math.roundToInt
 // Un peu de couleur : chaud en haut de la courbe, froid en bas ; la pluie en bleu.
 private val WARM = Color(0xFFFFB45A)
 private val COOL = Color(0xFF6CB8FF)
-private val RAIN = Color(0xFF4F9DFF)
+private val RAIN = Color(0xFF4CC9FF)
+private val RAIN_END = Color(0xFF5A6BFF)
 
 private val COL_WIDTH = 52.dp
-private val CHART_HEIGHT = 122.dp
+private val CHART_HEIGHT = 128.dp
 
 // Repères verticaux (dp) : courbe, heures, pourcentages de pluie.
-private const val CURVE_TOP = 30f
-private const val CURVE_BOTTOM = 62f
-private const val HOUR_TOP = 86f
-private const val PCT_TOP = 104f
+private const val CURVE_TOP = 14f
+private const val CURVE_BOTTOM = 70f
+private const val HOUR_TOP = 92f
+private const val PCT_TOP = 110f
 
 /**
  * Phrase qui donne la plage de pluie, puis la courbe de température, les heures et, sous chaque heure
@@ -63,18 +64,7 @@ private const val PCT_TOP = 104f
  */
 @Composable
 fun WeatherBlock(points: List<HourPoint>, playKey: Int) {
-    val rain = remember(points) { rainSummary(points) }
     Column {
-        Column(
-            Modifier
-                .padding(horizontal = 28.dp)
-                .riseIn(delayMillis = 220, key = playKey),
-        ) {
-            BasicText(text = rain.headline, style = NoirType.WeatherSummary)
-            Spacer(Modifier.height(6.dp))
-            BasicText(text = rain.detail, style = NoirType.WeatherDetail)
-        }
-        Spacer(Modifier.height(26.dp))
         Row(
             Modifier
                 // Fondu à droite : indique que ça défile.
@@ -91,7 +81,7 @@ fun WeatherBlock(points: List<HourPoint>, playKey: Int) {
                 }
                 .horizontalScroll(rememberScrollState()),
         ) {
-            Spacer(Modifier.width(14.dp))
+            Spacer(Modifier.width(2.dp))
             WeatherChart(points, playKey)
             Spacer(Modifier.width(28.dp))
         }
@@ -188,28 +178,46 @@ private fun WeatherChart(points: List<HourPoint>, playKey: Int) {
         measure.getSegment(0f, measure.length * p, shown, true)
         drawPath(
             path = shown,
-            brush = Brush.verticalGradient(
-                colors = listOf(WARM, COOL),
-                startY = curveTop,
-                endY = curveBottom,
-            ),
-            style = Stroke(width = 2.5.dp.toPx(), cap = StrokeCap.Round, join = StrokeJoin.Round),
+            color = Color.White,
+            style = Stroke(width = 2.dp.toPx(), cap = StrokeCap.Round, join = StrokeJoin.Round),
         )
 
-        // Points et températures toutes les 3 h, heures (en blanc quand la pluie est probable)
+        // Pluie : la courbe devient épaisse et bleue sur chaque période où la pluie est probable.
+        var i0 = 0
+        while (i0 < points.size) {
+            if (points[i0].rainProb < WET_PROB) {
+                i0++
+                continue
+            }
+            var i1 = i0
+            while (i1 + 1 < points.size && points[i1 + 1].rainProb >= WET_PROB) i1++
+            val run = Path()
+            run.moveTo(cx(i0), cy(points[i0].temp))
+            for (k in i0 + 1..i1) {
+                val x0 = cx(k - 1)
+                val y0 = cy(points[k - 1].temp)
+                val x1 = cx(k)
+                val y1 = cy(points[k].temp)
+                val mx = (x0 + x1) / 2f
+                run.cubicTo(mx, y0, mx, y1, x1, y1)
+            }
+            val fade = ((p - 0.45f) / 0.55f).coerceIn(0f, 1f)
+            drawPath(
+                path = run,
+                brush = Brush.horizontalGradient(
+                    colors = listOf(RAIN, RAIN_END),
+                    startX = cx(i0),
+                    endX = max(cx(i1), cx(i0) + 1f),
+                ),
+                alpha = fade,
+                style = Stroke(width = 5.5.dp.toPx(), cap = StrokeCap.Round, join = StrokeJoin.Round),
+            )
+            i0 = i1 + 1
+        }
+
+        // Heures (en blanc quand la pluie est probable) et pourcentages de pluie
         points.forEachIndexed { i, pt ->
             val x = cx(i)
-            val reveal = (p * points.size - i).coerceIn(0f, 1f)
-
-            if (i % 3 == 0) {
-                val y = cy(pt.temp)
-                drawCircle(
-                    color = tempColor(pt.temp, tMin, range).copy(alpha = reveal),
-                    radius = 3.5.dp.toPx() * (0.4f + 0.6f * reveal),
-                    center = Offset(x, y),
-                )
-                label("${pt.temp.roundToInt()}°", tempStyle, x, y - 26.dp.toPx(), alpha = reveal)
-            }
 
             val hourTop = HOUR_TOP.dp.toPx()
             // Pourcentage de pluie sous l'heure, seulement quand ça compte ; apparaît après la courbe.

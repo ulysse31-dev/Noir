@@ -150,6 +150,13 @@ object NoirType {
         fontSize = 15.sp,
         color = NoirColors.Muted,
     )
+    val Number = TextStyle(
+        fontFamily = NoirFont,
+        fontWeight = FontWeight.Normal,
+        fontSize = 10.sp,
+        letterSpacing = 0.8.sp,
+        color = NoirColors.Muted,
+    )
     val Temp = TextStyle(
         fontFamily = NoirFont,
         fontWeight = FontWeight.Light,
