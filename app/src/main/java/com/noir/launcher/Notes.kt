@@ -18,6 +18,7 @@ import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.itemsIndexed
@@ -246,7 +247,15 @@ private fun NotesList(
                                 .height(1.dp)
                                 .background(NoirColors.Hairline),
                         )
-                        Column(Modifier.padding(vertical = 16.dp)) {
+                        Row(Modifier.padding(vertical = 16.dp)) {
+                            BasicText(
+                                text = (index + 1).toString().padStart(2, '0'),
+                                style = NoirType.Number,
+                                modifier = Modifier
+                                    .width(30.dp)
+                                    .padding(top = 6.dp),
+                            )
+                            Column(Modifier.weight(1f)) {
                             Row(
                                 Modifier.fillMaxWidth(),
                                 horizontalArrangement = Arrangement.SpaceBetween,
@@ -270,6 +279,7 @@ private fun NotesList(
                                     maxLines = 2,
                                     overflow = TextOverflow.Ellipsis,
                                 )
+                            }
                             }
                         }
                     }
@@ -296,7 +306,7 @@ private fun NotesList(
                     cursorBrush = SolidColor(NoirColors.White),
                     modifier = Modifier.weight(1f),
                     decorationBox = { innerTextField ->
-                        Box(Modifier.padding(start = 28.dp, end = 8.dp, top = 20.dp, bottom = 20.dp)) {
+                        Box(Modifier.padding(start = 28.dp, end = 8.dp, top = 16.dp, bottom = 16.dp)) {
                             if (search.isEmpty()) {
                                 BasicText(text = stringResource(R.string.notes_hint), style = NoirType.Hint)
                             }
@@ -306,31 +316,37 @@ private fun NotesList(
                 )
                 Box(
                     Modifier
-                        .size(52.dp)
+                        .size(48.dp)
                         .semantics { contentDescription = newLabel }
-                        .springTappable(onNew)
-                        .border(1.5.dp, NoirColors.White, CircleShape),
+                        .springTappable(onNew),
                     contentAlignment = Alignment.Center,
                 ) {
-                    Canvas(Modifier.size(20.dp)) {
-                        val w = 1.6.dp.toPx()
-                        drawLine(
-                            Color.White,
-                            Offset(size.width / 2f, 0f),
-                            Offset(size.width / 2f, size.height),
-                            strokeWidth = w,
-                            cap = StrokeCap.Round,
-                        )
-                        drawLine(
-                            Color.White,
-                            Offset(0f, size.height / 2f),
-                            Offset(size.width, size.height / 2f),
-                            strokeWidth = w,
-                            cap = StrokeCap.Round,
-                        )
+                    Box(
+                        Modifier
+                            .size(30.dp)
+                            .border(1.dp, Color(0x99FFFFFF), CircleShape),
+                        contentAlignment = Alignment.Center,
+                    ) {
+                        Canvas(Modifier.size(12.dp)) {
+                            val w = 1.3.dp.toPx()
+                            drawLine(
+                                Color.White,
+                                Offset(size.width / 2f, 0f),
+                                Offset(size.width / 2f, size.height),
+                                strokeWidth = w,
+                                cap = StrokeCap.Round,
+                            )
+                            drawLine(
+                                Color.White,
+                                Offset(0f, size.height / 2f),
+                                Offset(size.width, size.height / 2f),
+                                strokeWidth = w,
+                                cap = StrokeCap.Round,
+                            )
+                        }
                     }
                 }
-                Spacer(Modifier.size(20.dp))
+                Spacer(Modifier.size(12.dp))
             }
         }
     }

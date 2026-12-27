@@ -138,8 +138,23 @@ fun HomePage(
     }
 
     val searching = searchOpen || query.isNotBlank()
-    val listItems = remember(apps, results, query) {
-        if (query.isBlank()) apps.sortedBy { it.key } else results
+    // Applis les plus lancées en premier (puis ordre alphabétique) quand rien n'est tapé.
+    val counts = remember(searchOpen, resumeTick) { loadLaunchCounts(context) }
+    val listItems = remember(apps, results, query, counts) {
+        if (query.isBlank()) {
+            apps.sortedWith(compareByDescending<AppEntry> { counts[it.packageName] ?: 0 }.thenBy { it.key })
+        } else {
+            results
+        }
+    }
+
+    // Le clavier s'ouvre tout seul quand la recherche s'ouvre.
+    LaunchedEffect(searchOpen) {
+        if (searchOpen) {
+            delay(120)
+            runCatching { focusRequester.requestFocus() }
+            keyboard?.show()
+        }
     }
     val onGo: () -> Unit = {
         val q = query.trim()
@@ -279,7 +294,7 @@ private fun HomeContent(
 
 /**
  * Bas de l'accueil, presque vide : téléphone et appareil photo dans les coins, et un trait au centre
- * (avec « Glisser pour rechercher ») qui ouvre la recherche d'un toucher ou d'un glissement vers le haut.
+ * qui ouvre la recherche d'un toucher ou d'un glissement vers le haut.
  */
 @Composable
 private fun BottomBar(playKey: Int, onOpenSearch: () -> Unit) {
@@ -308,11 +323,6 @@ private fun BottomBar(playKey: Int, onOpenSearch: () -> Unit) {
                             .width(44.dp)
                             .height(4.dp)
                             .background(Color(0x73FFFFFF), RoundedCornerShape(2.dp)),
-                    )
-                    Spacer(Modifier.height(10.dp))
-                    BasicText(
-                        text = stringResource(R.string.swipe_hint).uppercase(Locale.getDefault()),
-                        style = NoirType.Caption,
                     )
                 }
             } else {

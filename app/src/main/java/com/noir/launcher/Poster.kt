@@ -1,12 +1,6 @@
 package com.noir.launcher
 
 import android.content.Context
-import android.graphics.Bitmap
-import android.graphics.LinearGradient
-import android.graphics.Path
-import android.graphics.RadialGradient
-import android.graphics.RectF
-import android.graphics.Shader
 import android.graphics.Typeface
 import android.text.format.DateFormat
 import androidx.compose.foundation.Canvas
@@ -21,137 +15,24 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.ImageBitmap
-import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.graphics.drawscope.drawIntoCanvas
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.nativeCanvas
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.unit.dp
-import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
-import kotlinx.coroutines.withContext
 import java.time.ZonedDateTime
 import java.time.format.DateTimeFormatter
 import java.util.Locale
 
 /**
- * Grain façon pellicule : les formes (dégradés de gris) sont dessinées une fois,
- * puis chaque pixel reçoit un bruit fin. Le clair se dissout en points colorés (dégradé crépuscule), le noir reste du noir.
- * [f] est l'échelle du dessin (1 = 393 x 392 px).
- */
-private fun buildGrain(w: Int, h: Int, f: Float): Bitmap {
-    val src = Bitmap.createBitmap(w, h, Bitmap.Config.ARGB_8888)
-    val c = android.graphics.Canvas(src)
-    val ox = w - 393f * f
-    val white = 0xFFFFFFFF.toInt()
-    val black = 0xFF000000.toInt()
-    fun paintOf(shader: Shader) = android.graphics.Paint(android.graphics.Paint.ANTI_ALIAS_FLAG).also { it.shader = shader }
-
-    // Carré en haut à droite.
-    c.drawRect(
-        ox + 243f * f, 0f, ox + 393f * f, 150f * f,
-        paintOf(
-            LinearGradient(
-                ox + 393f * f, 0f, ox + 243f * f, 150f * f,
-                intArrayOf(white, 0xFFD8D8D8.toInt(), black), floatArrayOf(0f, 0.45f, 1f), Shader.TileMode.CLAMP,
-            ),
-        ),
-    )
-
-    // Demi-disque au milieu à gauche.
-    val dome = Path().apply {
-        moveTo(16f * f, 258f * f)
-        arcTo(RectF(16f * f, 138f * f, 256f * f, 378f * f), 180f, 180f)
-        close()
-    }
-    c.drawPath(
-        dome,
-        paintOf(
-            RadialGradient(
-                190f * f, 270f * f, 125f * f,
-                intArrayOf(white, 0xFF9A9A9A.toInt(), 0xFF2A2A2A.toInt()), floatArrayOf(0f, 0.6f, 1f), Shader.TileMode.CLAMP,
-            ),
-        ),
-    )
-
-    // Quart de disque en bas à droite.
-    val quarter = Path().apply {
-        moveTo(ox + 393f * f, 260f * f)
-        lineTo(ox + 393f * f, 390f * f)
-        lineTo(ox + 263f * f, 390f * f)
-        arcTo(RectF(ox + 263f * f, 260f * f, ox + 523f * f, 520f * f), 180f, 90f)
-        close()
-    }
-    c.drawPath(
-        quarter,
-        paintOf(
-            RadialGradient(
-                ox + 393f * f, 390f * f, 135f * f,
-                intArrayOf(white, 0xFF8A8A8A.toInt(), 0xFF2E2E2E.toInt()), floatArrayOf(0f, 0.7f, 1f), Shader.TileMode.CLAMP,
-            ),
-        ),
-    )
-
-    // Teinte « crépuscule » : violet en bas à gauche, rose au milieu, orange en haut à droite.
-    val lut = IntArray(256) { i ->
-        val t = i / 255f
-        val (r, g, b) = if (t < 0.5f) {
-            val k = t / 0.5f
-            Triple(0x7A + (0xFF - 0x7A) * k, 0x5C + (0x3D - 0x5C) * k, 0xFF + (0x81 - 0xFF) * k)
-        } else {
-            val k = (t - 0.5f) / 0.5f
-            Triple(0xFF.toFloat(), 0x3D + (0x8A - 0x3D) * k, 0x81 + (0x2F - 0x81) * k)
-        }
-        (r.toInt() shl 16) or (g.toInt() shl 8) or b.toInt()
-    }
-    val len2 = (w.toFloat() * w + h.toFloat() * h)
-
-    val px = IntArray(w * h)
-    src.getPixels(px, 0, w, 0, 0, w, h)
-    src.recycle()
-    var seed = 0x9E3779B9.toInt()
-    for (i in px.indices) {
-        val p = px[i]
-        val a = p ushr 24
-        if (a == 0) {
-            px[i] = 0
-            continue
-        }
-        val g = ((p shr 16) and 0xFF) / 255f * (a / 255f)
-        if (g < 0.03f) {
-            px[i] = 0
-            continue
-        }
-        seed = seed xor (seed shl 13)
-        seed = seed xor (seed ushr 17)
-        seed = seed xor (seed shl 5)
-        val n1 = (seed and 0xFFFFFF) / 16777216f
-        seed = seed xor (seed shl 13)
-        seed = seed xor (seed ushr 17)
-        seed = seed xor (seed shl 5)
-        val n2 = (seed and 0xFFFFFF) / 16777216f
-        val n = (n1 + n2) * 0.5f
-        val d = g + 0.75f * (0.5f - n)
-        val alpha = (1.15f * d - 0.05f).coerceIn(0f, 1f)
-        val x = (i % w).toFloat()
-        val y = (i / w).toFloat()
-        val t = ((x * w + (h - y) * h) / len2).coerceIn(0f, 1f)
-        px[i] = ((alpha * 255f).toInt() shl 24) or lut[(t * 255f).toInt()]
-    }
-    return Bitmap.createBitmap(px, w, h, Bitmap.Config.ARGB_8888)
-}
-
-/**
  * Accueil « affiche » : date et température, puis l'heure en très gros chiffres gras
- * (heures au-dessus, minutes en dessous) sur des formes géométriques en grain.
- * Parallaxe au glissement seulement : les formes (plan lointain) et les chiffres (plan proche)
- * se décalent en sens opposés quand on change de page.
+ * (heures au-dessus, minutes en dessous), seuls sur le noir.
+ * Parallaxe au glissement seulement : les chiffres se décalent légèrement quand on change de page.
  */
 @Composable
 fun PosterClock(
@@ -196,16 +77,8 @@ fun PosterClock(
                 .fillMaxWidth()
                 .weight(1f),
         ) {
-            val w = constraints.maxWidth
-            val h = constraints.maxHeight
-            val f = minOf(h / 392f, w / 393f)
-            val grain: ImageBitmap? by produceState<ImageBitmap?>(null, w, h) {
-                value = if (w > 0 && h > 0) {
-                    withContext(Dispatchers.Default) { buildGrain(w, h, f).asImageBitmap() }
-                } else {
-                    null
-                }
-            }
+            val w = constraints.maxWidth.toFloat()
+            val h = constraints.maxHeight.toFloat()
             val paint = remember {
                 android.graphics.Paint(android.graphics.Paint.ANTI_ALIAS_FLAG).also {
                     it.color = 0xFFFFFFFF.toInt()
@@ -214,19 +87,12 @@ fun PosterClock(
                 }
             }
 
-            // Plan lointain : les formes en grain.
-            Canvas(
-                Modifier
-                    .fillMaxSize()
-                    .riseIn(delayMillis = 120, key = playKey)
-                    .graphicsLayer {
-                        translationX = pageOffset() * 0.30f * size.width
-                    },
-            ) {
-                grain?.let { drawImage(it) }
+            // Les chiffres : aussi grands que la place le permet (hauteur ou largeur).
+            val f = remember(w, h) {
+                paint.textSize = 190f
+                val textW = paint.measureText("08") + 6f
+                if (w > 0f && h > 0f) minOf(h / 392f, w / textW) else 1f
             }
-
-            // Plan proche : les chiffres.
             Canvas(
                 Modifier
                     .fillMaxSize()

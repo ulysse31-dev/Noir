@@ -68,7 +68,27 @@ private fun isSubsequence(q: String, s: String): Boolean {
     return i == q.length
 }
 
+/** Nombre de lancements par appli (faits depuis Noir) : sert à mettre les plus utilisées en premier. */
+fun loadLaunchCounts(context: Context): Map<String, Int> {
+    val raw = context.getSharedPreferences("noir", Context.MODE_PRIVATE).getString("launch_counts", null)
+        ?: return emptyMap()
+    return runCatching {
+        val o = org.json.JSONObject(raw)
+        o.keys().asSequence().associateWith { o.getInt(it) }
+    }.getOrDefault(emptyMap())
+}
+
+private fun bumpLaunch(context: Context, packageName: String) {
+    runCatching {
+        val prefs = context.getSharedPreferences("noir", Context.MODE_PRIVATE)
+        val o = org.json.JSONObject(prefs.getString("launch_counts", null) ?: "{}")
+        o.put(packageName, o.optInt(packageName, 0) + 1)
+        prefs.edit().putString("launch_counts", o.toString()).apply()
+    }
+}
+
 fun launchApp(context: Context, app: AppEntry) {
+    bumpLaunch(context, app.packageName)
     val intent = Intent(Intent.ACTION_MAIN)
         .addCategory(Intent.CATEGORY_LAUNCHER)
         .setClassName(app.packageName, app.activityName)
