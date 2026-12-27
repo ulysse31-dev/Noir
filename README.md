@@ -2,6 +2,8 @@
 
 Lanceur Android minimaliste : fond noir pur, recherche d'applis (texte seul), heure quand la recherche est vide, une page de notes à gauche et le widget Google Agenda en plein écran à droite.
 
+
+Accueil minimaliste : le bas ne montre que le téléphone et l'appareil photo dans les coins et un trait central. Glisser vers le haut (ou toucher le trait) ouvre la recherche : champ en haut, toutes les applis en texte, clavier fermé par défaut.
 L'accueil est une « affiche » : heure en très gros chiffres gras sur des formes géométriques en dégradé de grain (façon pellicule), avec une parallaxe 3D uniquement au glissement entre les pages (rotation façon cube, formes et chiffres décalés).
 
 ## Installer

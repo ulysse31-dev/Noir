@@ -39,11 +39,13 @@ fun NoirApp(
 
     var query by rememberSaveable { mutableStateOf("") }
     var apps by remember { mutableStateOf<List<AppEntry>>(emptyList()) }
+    var searchOpen by rememberSaveable { mutableStateOf(false) }
     var notesEditing by remember { mutableStateOf(false) }
 
     // Retour à l'accueil (touche Accueil) : recherche vidée, page d'accueil.
     LaunchedEffect(resetTick) {
         query = ""
+        searchOpen = false
         if (pagerState.currentPage != HOME_PAGE) pagerState.scrollToPage(HOME_PAGE)
     }
 
@@ -53,18 +55,19 @@ fun NoirApp(
     }
 
     // Actif seulement si utile, pour ne pas gêner la fermeture du clavier par « retour ».
-    BackHandler(enabled = !notesEditing && (pagerState.currentPage != HOME_PAGE || query.isNotEmpty())) {
+    BackHandler(enabled = !notesEditing && (pagerState.currentPage != HOME_PAGE || query.isNotEmpty() || searchOpen)) {
         if (pagerState.currentPage != HOME_PAGE) {
             scope.launch { pagerState.animateScrollToPage(HOME_PAGE) }
         } else {
             query = ""
+            searchOpen = false
         }
     }
 
     HorizontalPager(
         state = pagerState,
         beyondViewportPageCount = 1,
-        userScrollEnabled = !notesEditing,
+        userScrollEnabled = !notesEditing && !searchOpen,
         modifier = Modifier
             .fillMaxSize()
             .background(NoirColors.Black),
@@ -86,6 +89,8 @@ fun NoirApp(
                 HOME_PAGE -> HomePage(
                     query = query,
                     onQueryChange = { query = it },
+                    searchOpen = searchOpen,
+                    onSearchOpenChange = { searchOpen = it },
                     apps = apps,
                     active = pagerState.currentPage == HOME_PAGE,
                     resetTick = resetTick,

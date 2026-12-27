@@ -33,6 +33,14 @@ import androidx.compose.foundation.text.BasicText
 import androidx.compose.foundation.text.BasicTextField
 import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
+import androidx.compose.foundation.gestures.detectVerticalDragGestures
+import androidx.compose.foundation.layout.fillMaxHeight
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.ColorFilter
+import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -72,7 +80,7 @@ import kotlin.math.roundToInt
 /**
  * Accueil : fond noir pur, clavier fermé (il s'ouvre en touchant la barre de recherche).
  * Recherche vide : date et température, heure, prochain rendez-vous, météo 24 h,
- * raccourcis et appareil photo dans le coin.
+ * téléphone et appareil photo dans les coins, recherche par glissement vers le haut.
  * Dès qu'on tape : résultats (texte seul).
  */
 @OptIn(ExperimentalFoundationApi::class, ExperimentalComposeUiApi::class, ExperimentalLayoutApi::class)
@@ -80,6 +88,8 @@ import kotlin.math.roundToInt
 fun HomePage(
     query: String,
     onQueryChange: (String) -> Unit,
+    searchOpen: Boolean,
+    onSearchOpenChange: (Boolean) -> Unit,
     apps: List<AppEntry>,
     active: Boolean,
     resetTick: Int,
@@ -127,83 +137,90 @@ fun HomePage(
         }
     }
 
+    val searching = searchOpen || query.isNotBlank()
+    val listItems = remember(apps, results, query) {
+        if (query.isBlank()) apps.sortedBy { it.key } else results
+    }
+    val onGo: () -> Unit = {
+        val q = query.trim()
+        val ask = q.startsWith("?") || q.endsWith("?")
+        when {
+            q.isEmpty() -> Unit
+            ask -> askClaude(context, query)
+            results.isEmpty() -> searchGoogle(context, query)
+            else -> launchApp(context, results[0])
+        }
+    }
+
     Box(Modifier.fillMaxSize().background(NoirColors.Black)) {
-    Column(
-        Modifier
-            .fillMaxSize()
-            .statusBarsPadding()
-            .navigationBarsPadding()
-            .imePadding(),
-    ) {
-        Box(
+        Column(
             Modifier
-                .weight(1f)
-                .fillMaxWidth(),
+                .fillMaxSize()
+                .statusBarsPadding()
+                .navigationBarsPadding()
+                .imePadding(),
         ) {
-            when {
-                query.isNotBlank() -> {
-                    // reverseLayout : l'index 0 (meilleur résultat) est en bas, près du champ.
-                    LazyColumn(
-                        modifier = Modifier.fillMaxSize(),
-                        reverseLayout = true,
-                        contentPadding = PaddingValues(horizontal = 28.dp, vertical = 12.dp),
-                    ) {
-                        itemsIndexed(
-                            results,
-                            key = { _, app -> app.packageName + "/" + app.activityName },
-                        ) { index, app ->
-                            BasicText(
-                                text = app.label,
-                                style = NoirType.Result.copy(
-                                    color = if (index == 0) NoirColors.White else NoirColors.Muted,
-                                ),
-                                maxLines = 1,
-                                overflow = TextOverflow.Ellipsis,
-                                modifier = Modifier
-                                    .fillMaxWidth()
-                                    .riseIn(delayMillis = index * 45)
-                                    .tappable(onLongClick = { openAppInfo(context, app) }) {
-                                        launchApp(context, app)
-                                    }
-                                    .padding(vertical = 8.dp),
-                            )
-                        }
+            if (searching) {
+                // Recherche : champ en haut, toutes les applis en texte (ou les résultats), clavier fermé par défaut.
+                SearchField(
+                    query = query,
+                    onQueryChange = onQueryChange,
+                    onGo = onGo,
+                    focusRequester = focusRequester,
+                )
+                LazyColumn(
+                    modifier = Modifier
+                        .weight(1f)
+                        .fillMaxWidth(),
+                    contentPadding = PaddingValues(horizontal = 28.dp, vertical = 12.dp),
+                ) {
+                    itemsIndexed(
+                        listItems,
+                        key = { _, app -> app.packageName + "/" + app.activityName },
+                    ) { index, app ->
+                        BasicText(
+                            text = app.label,
+                            style = NoirType.Result.copy(
+                                color = if (query.isBlank() || index == 0) NoirColors.White else NoirColors.Muted,
+                            ),
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis,
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .tappable(onLongClick = { openAppInfo(context, app) }) {
+                                    launchApp(context, app)
+                                }
+                                .padding(vertical = 10.dp),
+                        )
                     }
                 }
-                // Clavier ouvert, rien de tapé : seulement l'heure, pour laisser la place.
-                imeVisible -> ClockBlock(
-                    resumeTick = resumeTick,
-                    playKey = plays,
-                    temp = null,
-                    modifier = Modifier
-                        .align(Alignment.TopStart)
-                        .padding(start = 28.dp, end = 28.dp, top = 36.dp),
-                )
-                else -> HomeContent(
-                    next24 = next24,
-                    nextEvent = nextEvent,
-                    resumeTick = resumeTick,
-                    playKey = plays,
-                    pageOffset = pageOffset,
-                )
+            } else {
+                // Glisser vers le haut (ou toucher le trait du bas) ouvre la recherche.
+                val openDistance = with(LocalDensity.current) { 56.dp.toPx() }
+                Box(
+                    Modifier
+                        .weight(1f)
+                        .fillMaxWidth()
+                        .pointerInput(Unit) {
+                            var total = 0f
+                            detectVerticalDragGestures(
+                                onDragStart = { total = 0f },
+                                onVerticalDrag = { _, dy -> total += dy },
+                                onDragEnd = { if (total < -openDistance) onSearchOpenChange(true) },
+                            )
+                        },
+                ) {
+                    HomeContent(
+                        next24 = next24,
+                        nextEvent = nextEvent,
+                        resumeTick = resumeTick,
+                        playKey = plays,
+                        pageOffset = pageOffset,
+                        onOpenSearch = { onSearchOpenChange(true) },
+                    )
+                }
             }
         }
-
-        SearchField(
-            query = query,
-            onQueryChange = onQueryChange,
-            onGo = {
-                val q = query.trim()
-                val ask = q.startsWith("?") || q.endsWith("?")
-                when {
-                    ask -> askClaude(context, query)
-                    results.isEmpty() -> searchGoogle(context, query)
-                    else -> launchApp(context, results[0])
-                }
-            },
-            focusRequester = focusRequester,
-        )
-    }
     }
 }
 
@@ -214,8 +231,8 @@ private fun HomeContent(
     resumeTick: Int,
     playKey: Int,
     pageOffset: () -> Float,
+    onOpenSearch: () -> Unit,
 ) {
-    val context = LocalContext.current
     Box(Modifier.fillMaxSize()) {
         // Date + température, heure, prochain rendez-vous, puis la météo sous un filet.
         Column(Modifier.fillMaxSize()) {
@@ -254,64 +271,63 @@ private fun HomeContent(
                 WeatherBlock(next24, playKey)
                 Spacer(Modifier.height(34.dp))
             }
-            ShortcutGrid(playKey)
+            BottomBar(playKey, onOpenSearch)
             Spacer(Modifier.height(14.dp))
         }
     }
 }
 
 /**
- * Raccourcis : deux lignes de quatre grandes cases séparées par des filets fins, avec un petit
- * numéro dans chaque coin. Toute la case est la zone tactile.
+ * Bas de l'accueil, presque vide : téléphone et appareil photo dans les coins, et un trait au centre
+ * (avec « Glisser pour rechercher ») qui ouvre la recherche d'un toucher ou d'un glissement vers le haut.
  */
 @Composable
-private fun ShortcutGrid(playKey: Int) {
+private fun BottomBar(playKey: Int, onOpenSearch: () -> Unit) {
     val context = LocalContext.current
-    val items = remember { shortcuts + cameraShortcut }
-    val rows = items.chunked(4)
-    Column(
+    val phone = remember { shortcuts.first { it.id == "phone" } }
+    Row(
         Modifier
-            .padding(horizontal = 28.dp)
+            .padding(horizontal = 16.dp)
             .fillMaxWidth()
-            .drawBehind {
-                val sw = 1.dp.toPx()
-                val c = NoirColors.Hairline
-                val rowH = size.height / rows.size
-                for (r in 0..rows.size) {
-                    val y = (r * rowH).coerceIn(sw / 2f, size.height - sw / 2f)
-                    drawLine(c, Offset(0f, y), Offset(size.width, y), sw)
-                }
-                for (k in 1..3) {
-                    val x = size.width * k / 4f
-                    drawLine(c, Offset(x, 0f), Offset(x, size.height), sw)
-                }
-            },
+            .height(72.dp),
+        verticalAlignment = Alignment.CenterVertically,
     ) {
-        rows.forEachIndexed { r, row ->
-            Row(Modifier.fillMaxWidth()) {
-                row.forEachIndexed { c, s ->
-                    val index = r * 4 + c
+        for (s in listOf(phone, null, cameraShortcut)) {
+            if (s == null) {
+                Column(
+                    Modifier
+                        .weight(1f)
+                        .fillMaxHeight()
+                        .riseIn(delayMillis = 300, key = playKey)
+                        .tappable { onOpenSearch() },
+                    horizontalAlignment = Alignment.CenterHorizontally,
+                    verticalArrangement = Arrangement.Center,
+                ) {
                     Box(
                         Modifier
-                            .weight(1f)
-                            .height(76.dp)
-                            .popIn(delayMillis = 400 + index * 50, key = playKey)
-                            .springTappable { s.launch(context) },
-                        contentAlignment = Alignment.Center,
-                    ) {
-                        BasicText(
-                            text = "0${index + 1}",
-                            style = NoirType.Number,
-                            modifier = Modifier
-                                .align(Alignment.TopStart)
-                                .padding(start = 8.dp, top = 8.dp),
-                        )
-                        Image(
-                            painter = painterResource(s.icon),
-                            contentDescription = stringResource(s.label),
-                            modifier = Modifier.size(36.dp),
-                        )
-                    }
+                            .width(44.dp)
+                            .height(4.dp)
+                            .background(Color(0x73FFFFFF), RoundedCornerShape(2.dp)),
+                    )
+                    Spacer(Modifier.height(10.dp))
+                    BasicText(
+                        text = stringResource(R.string.swipe_hint).uppercase(Locale.getDefault()),
+                        style = NoirType.Caption,
+                    )
+                }
+            } else {
+                Box(
+                    Modifier
+                        .size(64.dp)
+                        .popIn(delayMillis = 400, key = playKey)
+                        .springTappable { s.launch(context) },
+                    contentAlignment = Alignment.Center,
+                ) {
+                    Image(
+                        painter = painterResource(s.icon),
+                        contentDescription = stringResource(s.label),
+                        modifier = Modifier.size(32.dp),
+                    )
                 }
             }
         }
@@ -378,17 +394,17 @@ private fun SearchField(
     onGo: () -> Unit,
     focusRequester: FocusRequester,
 ) {
-    Column {
-        Box(
-            Modifier
-                .fillMaxWidth()
-                .height(1.dp)
-                .background(NoirColors.Hairline),
-        )
+    Column(Modifier.padding(start = 28.dp, end = 28.dp, top = 28.dp)) {
         Row(
             modifier = Modifier.fillMaxWidth(),
             verticalAlignment = Alignment.CenterVertically,
         ) {
+            Image(
+                painter = painterResource(R.drawable.ic_search),
+                contentDescription = null,
+                colorFilter = ColorFilter.tint(Color(0xFFFF8A2F)),
+                modifier = Modifier.size(24.dp),
+            )
             BasicTextField(
                 value = query,
                 onValueChange = onQueryChange,
@@ -406,7 +422,7 @@ private fun SearchField(
                     .weight(1f)
                     .focusRequester(focusRequester),
                 decorationBox = { innerTextField ->
-                    Box(Modifier.padding(start = 28.dp, end = 8.dp, top = 20.dp, bottom = 20.dp)) {
+                    Box(Modifier.padding(start = 12.dp, top = 4.dp, bottom = 14.dp)) {
                         if (query.isEmpty()) {
                             BasicText(text = stringResource(R.string.search_hint), style = NoirType.Hint)
                         }
@@ -415,5 +431,11 @@ private fun SearchField(
                 },
             )
         }
+        Box(
+            Modifier
+                .fillMaxWidth()
+                .height(1.dp)
+                .background(Color(0x4DFFFFFF)),
+        )
     }
 }
